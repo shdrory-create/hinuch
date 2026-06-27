@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>שאלון מושגים — מערכת החינוך בישראל</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f0c29; direction: rtl; min-height: 100vh; }
+
+header { background: linear-gradient(135deg, #302b63, #24243e); color: white; padding: 22px 20px; text-align: center; border-bottom: 3px solid #6c63ff; }
+header h1 { font-size: 1.7em; margin-bottom: 6px; }
+header p { font-size: 0.88em; opacity: 0.75; }
+
+/* MENU */
+#menu { max-width: 680px; margin: 40px auto; padding: 0 16px; }
+.menu-card { background: white; border-radius: 20px; padding: 36px 32px; text-align: center; box-shadow: 0 8px 40px rgba(108,99,255,0.3); }
+.menu-card h2 { font-size: 1.5em; color: #302b63; margin-bottom: 10px; }
+.menu-card p { color: #666; margin-bottom: 28px; font-size: 0.95em; }
+.chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 28px; }
+.ch-btn { padding: 10px 14px; border-radius: 12px; border: 2px solid #6c63ff; background: white; color: #302b63; cursor: pointer; font-size: 0.85em; font-weight: bold; text-align: right; transition: all 0.2s; line-height: 1.4; }
+.ch-btn:hover, .ch-btn.selected { background: #6c63ff; color: white; }
+.start-btn { padding: 14px 40px; border-radius: 30px; border: none; background: linear-gradient(135deg, #6c63ff, #3f3d56); color: white; font-size: 1.1em; font-weight: bold; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(108,99,255,0.4); }
+.start-btn:hover { transform: scale(1.05); }
+.start-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* QUIZ */
+#quiz-screen { display: none; max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+.hud { display: flex; gap: 12px; margin-bottom: 18px; background: rgba(255,255,255,0.08); border-radius: 14px; padding: 14px 18px; align-items: center; flex-wrap: wrap; }
+.hud-stat { text-align: center; flex: 1; min-width: 70px; }
+.hud-num { font-size: 1.5em; font-weight: bold; color: white; }
+.hud-lbl { font-size: 0.7em; color: rgba(255,255,255,0.6); }
+.correct-c { color: #2ecc71 !important; }
+.wrong-c { color: #e74c3c !important; }
+.prog-wrap { flex: 2; min-width: 120px; }
+.prog-bar { height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, #6c63ff, #a29bfe); transition: width 0.4s; border-radius: 4px; }
+.prog-txt { font-size: 0.72em; color: rgba(255,255,255,0.6); margin-top: 4px; text-align: center; }
+
+.q-card { background: white; border-radius: 18px; padding: 26px 24px; box-shadow: 0 6px 30px rgba(0,0,0,0.3); margin-bottom: 16px; }
+.q-meta { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.q-chapter { font-size: 0.72em; font-weight: bold; padding: 3px 10px; border-radius: 10px; background: #f0eeff; color: #6c63ff; }
+.q-num { font-size: 0.72em; color: #aaa; padding: 3px 10px; }
+.q-text { font-size: 1.1em; font-weight: bold; color: #1a1a2e; line-height: 1.55; margin-bottom: 20px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt { padding: 13px 16px; border-radius: 12px; border: 2px solid #e0e0e0; background: #fafafa; cursor: pointer; text-align: right; font-size: 0.93em; transition: all 0.18s; line-height: 1.4; display: flex; gap: 10px; align-items: flex-start; }
+.opt:hover:not([disabled]) { border-color: #6c63ff; background: #f0eeff; }
+.opt-letter { font-weight: bold; color: #6c63ff; min-width: 20px; }
+.opt.correct { border-color: #27ae60; background: #e9f7ef; }
+.opt.correct .opt-letter { color: #27ae60; }
+.opt.wrong { border-color: #e74c3c; background: #fdedec; }
+.opt.wrong .opt-letter { color: #e74c3c; }
+.opt[disabled] { cursor: default; }
+
+.exp-box { margin-top: 14px; padding: 13px 15px; border-radius: 10px; font-size: 0.85em; line-height: 1.6; display: none; }
+.exp-box.show { display: block; }
+.exp-box.ok { background: #e9f7ef; color: #1e8449; border-right: 4px solid #27ae60; }
+.exp-box.bad { background: #fdedec; color: #c0392b; border-right: 4px solid #e74c3c; }
+
+.nav { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.btn { padding: 10px 24px; border-radius: 22px; border: none; cursor: pointer; font-size: 0.95em; font-weight: bold; transition: all 0.2s; }
+.btn-next { background: #6c63ff; color: white; }
+.btn-next:hover:not(:disabled) { background: #5a52d5; }
+.btn-next:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-skip { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
+.btn-skip:hover { background: rgba(255,255,255,0.2); }
+
+/* RESULTS */
+#results-screen { display: none; max-width: 680px; margin: 40px auto; padding: 0 16px; }
+.res-card { background: white; border-radius: 20px; padding: 36px 28px; text-align: center; box-shadow: 0 8px 40px rgba(0,0,0,0.3); }
+.res-emoji { font-size: 3.5em; margin-bottom: 10px; }
+.res-card h2 { font-size: 1.6em; color: #302b63; margin-bottom: 6px; }
+.big-score { font-size: 3.5em; font-weight: bold; color: #6c63ff; margin: 14px 0; }
+.res-sub { color: #666; margin-bottom: 24px; font-size: 0.95em; line-height: 1.6; }
+.res-stats { display: flex; gap: 16px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+.res-stat { background: #f8f7ff; border-radius: 12px; padding: 14px 20px; flex: 1; min-width: 100px; }
+.res-stat .n { font-size: 1.8em; font-weight: bold; }
+.res-stat .l { font-size: 0.75em; color: #888; margin-top: 2px; }
+.btn-restart { padding: 13px 36px; border-radius: 28px; border: none; background: linear-gradient(135deg, #6c63ff, #3f3d56); color: white; font-size: 1.05em; font-weight: bold; cursor: pointer; transition: all 0.2s; margin: 4px; }
+.btn-restart:hover { transform: scale(1.05); }
+.btn-menu { padding: 13px 36px; border-radius: 28px; border: 2px solid #6c63ff; background: white; color: #6c63ff; font-size: 1.05em; font-weight: bold; cursor: pointer; transition: all 0.2s; margin: 4px; }
+.btn-menu:hover { background: #f0eeff; }
+
+/* Missed review */
+.missed-section { margin-top: 24px; text-align: right; }
+.missed-section h3 { font-size: 1em; color: #302b63; margin-bottom: 12px; }
+.missed-item { background: #fff3f3; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; border-right: 4px solid #e74c3c; }
+.missed-q { font-size: 0.85em; font-weight: bold; color: #333; margin-bottom: 4px; }
+.missed-a { font-size: 0.8em; color: #1e8449; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎓 שאלון מושגים מלא</h1>
+  <p>מערכת החינוך בישראל | קורס ד״ר בוזגלו — בחר פרקים והתחל</p>
+</header>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="menu-card">
+    <h2>בחר פרקים לשאלון</h2>
+    <p>בחר פרק אחד או יותר, או "כל הפרקים" לשאלון מלא (50+ שאלות)</p>
+    <div class="chapter-grid" id="chapter-grid"></div>
+    <button class="start-btn" id="start-btn" onclick="startQuiz()" disabled>▶ התחל שאלון</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz-screen">
+  <div class="hud">
+    <div class="hud-stat"><div class="hud-num correct-c" id="hc">0</div><div class="hud-lbl">✓ נכון</div></div>
+    <div class="hud-stat"><div class="hud-num wrong-c" id="hw">0</div><div class="hud-lbl">✗ שגוי</div></div>
+    <div class="prog-wrap">
+      <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+      <div class="prog-txt" id="prog-txt"></div>
+    </div>
+    <div class="hud-stat"><div class="hud-num" style="color:#a29bfe" id="hq">0</div><div class="hud-lbl">שאלות</div></div>
+  </div>
+  <div id="q-area"></div>
+  <div class="nav">
+    <button class="btn btn-skip" onclick="skip()">דלג →</button>
+    <button class="btn btn-next" id="next-btn" onclick="nextQ()" disabled>הבא ←</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results-screen">
+  <div class="res-card">
+    <div class="res-emoji" id="r-emoji"></div>
+    <h2>סיימת!</h2>
+    <div class="big-score" id="r-pct"></div>
+    <div class="res-stats">
+      <div class="res-stat"><div class="n correct-c" id="r-c">0</div><div class="l">נכון</div></div>
+      <div class="res-stat"><div class="n wrong-c" id="r-w">0</div><div class="l">שגוי</div></div>
+      <div class="res-stat"><div class="n" style="color:#6c63ff" id="r-t">0</div><div class="l">סה"כ שאלות</div></div>
+    </div>
+    <div class="res-sub" id="r-msg"></div>
+    <button class="btn-restart" onclick="restart()">🔄 שאלון מחדש</button>
+    <button class="btn-menu" onclick="goMenu()">🏠 תפריט</button>
+    <div class="missed-section" id="missed-section"></div>
+  </div>
+</div>
+
+<script>
+const CHAPTERS = {
+  "פרק 1 — תשתית יהודית-היסטורית": [
+    { q:"מה פירוש 'פיידוצנטרי'?", opts:["חינוך ממוקד בחברה","חינוך ממוקד בילד (פיידו=ילד, צנטרום=מרכז)","חינוך ממוקד בתוכן הידע","חינוך ממוקד בדת"], ans:1, exp:"פיידוצנטרי = חינוך שבמרכזו הילד. מיוונית: פיידו = ילד, צנטרום = מרכז. ההיפך הוא לוגוצנטרי — ממוקד בידע." },
+    { q:"מה ההיפך מ'פיידוצנטרי'?", opts:["דמוקרטי","לוגוצנטרי","ריכוזי","מוסדי"], ans:1, exp:"לוגוצנטרי — חינוך ממוקד בידע ובתוכן. הלמידה מכוונת להעברת חומר ולא לצרכי הילד." },
+    { q:"מה הייתה תנועת ה'השכלה' (האסקלה)?", opts:["תנועה ציונית לבניית בית לאומי","תנועה יהודית שדגלה בחינוך מודרני, שפות ומדעים ושילוב בחברה הכללית","תנועה דתית לחיזוק לימוד תלמוד","תנועה פוליטית להקמת מדינה יהודית"], ans:1, exp:"תנועת ההשכלה (האסקלה) דגלה בחינוך מודרני, לימוד שפות ומדעים, ושילוב יהודים בחברה הכללית — מול הדת המסורתית." },
+    { q:"מה היה ה'חדר'?", opts:["בית ספר תיכון מודרני","המוסד החינוכי המסורתי היהודי — לימד תורה וגמרא ללא תוכנית מסודרת","כינוי לכיתה בחינוך הממלכתי","מוסד הכשרה למורים"], ans:1, exp:"החדר הוא המוסד החינוכי היהודי המסורתי — לימד תורה וגמרא ללא תוכנית לימודים מסודרת. הושווה לחינוך המודרני שבא אחריו." },
+    { q:"מה מאפיין 'חינוך מודרני' להבדיל מחינוך מסורתי?", opts:["ממוקד בתלמוד ובהלכה","מאורגן, ממוסד, מוסדר חוקית ופתוח לכלל האוכלוסייה","מנוהל על ידי הקהילה הדתית","מיועד רק לגברים"], ans:1, exp:"חינוך מודרני: מאורגן, ממוסד, מוסדר חוקית, מכוון למטרות לאומיות/חברתיות, ופתוח לכלל — להבדיל מהחדר המסורתי." },
+  ],
+  "פרק 2 — התשתית החוקית": [
+    { q:"מה ביטל חוק חינוך ממלכתי 1953?", opts:["חוק לימוד חובה","ארבעת הזרמים (כללי, עובדים, מזרחי, אגודת ישראל)","חינוך הממלכתי-דתי","הפיקוח על בתי ספר"], ans:1, exp:"חוק חינוך ממלכתי 1953 ביטל את ארבעת הזרמים והקים שניים בלבד: חינוך ממלכתי וחינוך ממלכתי-דתי (חמ\"ד)." },
+    { q:"אילו ארבעה זרמים בוטלו בחוק 1953?", opts:["ממלכתי, דתי, ערבי, חרדי","כללי, עובדים, מזרחי, אגודת ישראל","ציוני, חרדי, ספרדי, מזרחי","ממלכתי, חרדי, ערבי, מקצועי"], ans:1, exp:"ארבעת הזרמים שבוטלו: זרם כללי, זרם עובדים (הסתדרות), זרם המזרחי (דתי-לאומי), זרם אגודת ישראל (חרדי)." },
+    { q:"מה קבע חוק לימוד חובה 1949?", opts:["ביטול הזרמים","חינוך חובה וחינם לכל ילד — החוק הראשון לאחר קום המדינה","הקמת חמ\"ד","פיקוח על בתי ספר פרטיים"], ans:1, exp:"חוק לימוד חובה 1949 — החוק הראשון לחינוך חובה אחרי קום המדינה. קבע גיל חובה ולמידה חינם." },
+    { q:"מה הוסף לחוק 1953 בשנת 1998 בנוגע לחמ\"ד?", opts:["'הוא מחנך ברוח היהדות בלבד'","'הוא מחנך ברוח הציונות הדתית'","'הוא כפוף למנכ\"ל בלבד'","'הוא מוכר שאינו רשמי'"], ans:1, exp:"ב-1998 נוסף לחוק: 'הוא מחנך ברוח הציונות הדתית' — הכרה חוקית בפדגוגיה הייחודית של החמ\"ד." },
+    { q:"מה קובע חוק השילוב (תיקון 2002)?", opts:["שילוב חינוך חרדי בממלכתי","שילוב תלמידים עם לקויות בכיתות רגילות עם ליווי מקצועי","שילוב תלמידים ממגזרים שונים","שילוב תלמידים עולים בכיתות רגילות"], ans:1, exp:"חוק השילוב 2002 הוא תיקון לחוק חינוך מיוחד 1988. מאפשר שילוב תלמידים עם לקויות בכיתות רגילות עם סיוע מקצועי." },
+    { q:"מה קבע חוק מוסדות חינוך תרבותיים ייחודיים 2008?", opts:["חינוך חינם לגיל 3-4","מוסדות חרדיים על-יסודיים לבנים = 60% מהתקציב","ביטול הסללה","הקמת מח\"ח"], ans:1, exp:"חוק 2008 מגדיר מוסדות על-יסודיים לבנים חרדיים כ'ייחודיים תרבותיים'. מימון 60% מהתקציב הרשמי." },
+    { q:"מה הביאה המחאה החברתית 2011 לתחום החינוך?", opts:["ביטול הבגרות","חינוך חינם ממומן מלא מגיל 3-4 (גן חובה)","העלאת שכר מורים ב-50%","ביטול תל\"ן"], ans:1, exp:"המחאה החברתית קיץ 2011 הביאה להכרה בחינוך חינם מגיל 3-4 — גן חובה ממומן מלא על ידי המדינה." },
+    { q:"מה הסטטוס קוו של 1947?", opts:["הסכם חלוקת ירושלים","הסכם בן-גוריון עם אגודת ישראל: שבת, כשרות, חינוך דתי עצמאי, פטור ישיבות","הסכם על חינוך חינם","הסכם על ביטול הזרמים"], ans:1, exp:"סטטוס קוו 1947: הסכם בן-גוריון עם אגודת ישראל לפני קום המדינה — שמירת שבת, כשרות, חינוך דתי עצמאי, ופטור מגיוס לתלמידי ישיבות." },
+    { q:"מה הוסדר בחוק זכויות התלמיד 2000?", opts:["זכויות מורים","זכויות תלמידים: כבוד, פרטיות, הגנה מאלימות, שוויון","זכויות הורים בוועדי הורים","זכויות רשויות מקומיות"], ans:1, exp:"חוק זכויות התלמיד 2000 עיגן: כבוד, פרטיות, הגנה מאלימות ושוויון. תוקן ב-2009 ו-2011." },
+    { q:"מה הוסדר בתיקון 2014 (תקצוב דיפרנציאלי)?", opts:["תקציב שווה לכולם","תקציב גבוה יותר למוסדות ברשויות חלשות לפי מדד חברתי-כלכלי","הפחתת תקציב לחרדים","תקציב נוסף לבתי ספר פרטיים"], ans:1, exp:"תקצוב דיפרנציאלי 2014 (שר פירון): הקצאת תקציב גבוה יותר לבתי ספר ברשויות חלשות. מחושב לפי מדד חברתי-כלכלי — נועד לצמצם פערים." },
+  ],
+  "פרק 3 — מבנה משרד החינוך": [
+    { q:"מה פירוש 'ריכוזיות' במשרד החינוך?", opts:["העברת סמכויות לרשויות","קביעת תוכניות לימוד, תקצוב ופיקוח ריכוזיים בידי המשרד (לא מבוזרים)","ניהול חינוך על ידי עיריות","עצמאות מלאה לבתי ספר"], ans:1, exp:"ריכוזיות: המשרד מחליט מרכזית על תוכניות לימוד, תקצוב ופיקוח. ביזור הוא ההיפך — העברת סמכויות לרשויות." },
+    { q:"מה אחראית ראמ\"ה?", opts:["פיקוח על בתי ספר חרדיים","הרשות הלאומית למדידה והערכה — מבחני מיצ\"ב ומחקרי הישגים","ניהול הכשרת מורים","קביעת תוכניות לימוד"], ans:1, exp:"ראמ\"ה = הרשות הלאומית למדידה והערכה. מפעילה מבחני מיצ\"ב ועורכת מחקרים על הישגי תלמידים בישראל." },
+    { q:"מה שפ\"י?", opts:["שירות פיקוח ייחודי","שירות פסיכולוגי-ייעוצי לתלמידים ולצוותי הוראה","שיטת פדגוגיה ייחודית","שכר פרמיה יסודי"], ans:1, exp:"שפ\"י = שירות פסיכולוגי-ייעוצי. נותן שירותים פסיכולוגיים לתלמידים ולצוותי הוראה בבתי הספר, כחלק ממשרד החינוך." },
+    { q:"מהו מבנה DG של 2009 במשרד החינוך?", opts:["7 אגפים לפי תחומי לימוד","6 מנהלות לפי מאפייני אוכלוסייה (יסודי, על-יסודי, חרדי, ערבי...)","3 מחלקות ניהוליות","מבנה שוויוני ללא היררכיה"], ans:1, exp:"מבנה DG 2009: 6 מנהלות לפי מאפיינים (יסודי, על-יסודי, חרדי, ערבי וכד'). שינוי מהותי מהמבנות הקודמים." },
+    { q:"מה קבע 'חוק נהרי' 2007?", opts:["הגבלת שכר מנהל בית ספר","הגבלת מספר תלמידים בכיתה בכיתות א'-ב'","ביטול ההסללה","חינוך חינם לגיל הרך"], ans:1, exp:"חוק נהרי 2007 הגביל את מספר התלמידים בכיתה בכיתות א'-ב' — לצמצם צפיפות ולשפר תנאי הוראה." },
+  ],
+  "פרק 4 — מבנה גילאי": [
+    { q:"מה היה מבנה החינוך לפני רפורמת 1968?", opts:["6+3+3","5+3+4","8+4: שמונה יסוד וארבע תיכון","7+5: שבע יסוד וחמש תיכון"], ans:2, exp:"לפני 1968: 8+4 — שמונה שנות יסוד (א'-ח') ואחריהן ארבע שנות תיכון (ט'-י\"ב)." },
+    { q:"מה מבנה החינוך אחרי רפורמת 1968?", opts:["8+4","5+5+2","6+3+3: שש יסוד + שלוש חט\"ב + שלוש חט\"ע","7+3+2"], ans:2, exp:"אחרי 1968: 6+3+3 — שש שנות יסוד (א'-ו'), שלוש שנות חטיבת ביניים (ז'-ט'), שלוש שנות חטיבה עליונה (י'-י\"ב)." },
+    { q:"מה הייתה מטרת רפורמת האינטגרציה / חיטוב 1968?", opts:["חיסכון תקציבי","שילוב חברתי בין ילדים מרקעים שונים וצמצום פערים עדתיים","הפחתת מספר בתי הספר","שיפור ציוני הבגרות"], ans:1, exp:"רפורמת 1968 נועדה לשלב בין ילדים ממוצאים שונים (עדתי, כלכלי) בחטיבות הביניים, ולמנוע הפרדה חברתית." },
+    { q:"מה הייתה ה'הסללה' (1955–1972)?", opts:["בחינות בגרות לתלמידים מחוננים","מבחני סקר בסוף ח' שקבעו מסלול עיוני או מקצועי — יצרו הפרדה עדתית","מיון תלמידים לפי שפת אם","בחינות כניסה לחטיבת ביניים"], ans:1, exp:"הסללה: מבחני סקר בסוף כיתה ח' לחלוקה עיוני/מקצועי. יוצאי אירופה → עיוני; יוצאי אסיה/אפריקה → מקצועי. בוטלה ב-1972." },
+    { q:"מה ועדת רימלט (1967)?", opts:["בחנה פערים עדתיים","המליצה על מבנה 6+3+3 — בסיס לרפורמת 1968","בחנה שכר מורים","הקימה את ועדות ההשמה לחינוך מיוחד"], ans:1, exp:"ועדת רימלט 1967 בדקה את מבנה החינוך והמליצה על מעבר ל-6+3+3 — הבסיס התיאורטי לרפורמת 1968." },
+    { q:"חטיבת ביניים (חט\"ב) — אילו כיתות?", opts:["א'-ו'","ד'-ח'","ז'-ט'","י'-י\"ב"], ans:2, exp:"חטיבת ביניים = כיתות ז'-ט'. הוקמה ברפורמת 1968 לשילוב חברתי בגיל ההתבגרות." },
+    { q:"מתי הועבר פיקוח על גיל 0-3 למשרד החינוך?", opts:["2011","2014","2020","2022"], ans:3, exp:"ב-2022 הועבר הפיקוח על חינוך גיל 0-3 (גיל הרך) ממשרד אחר למשרד החינוך." },
+  ],
+  "פרק 5 — מבנה לפי חתכים": [
+    { q:"מה פירוש 'מוכש\"ר'?", opts:["מוסד כשר ורשמי","מוכר שאינו רשמי — מוסד שהמדינה מכירה בו אך אינה נוטלת אחריות מלאה","מוכר שיש רשות מקומית","מוסד כלכלי שרשמי"], ans:1, exp:"מוכש\"ר = מוכר שאינו רשמי. כל החינוך העל-יסודי (תיכוני) בישראל מוגדר מוכש\"ר. מימון 75% מהתקציב הרשמי." },
+    { q:"מה אחוז המימון של 'מוסדות פטור' (תלמודי תורה חרדיים)?", opts:["100%","75%","60%","55%"], ans:3, exp:"מוסדות פטור = תלמודי תורה לבנים חרדיים. מימון 55% מהתקציב הרשמי — הנמוך ביותר. אינם מלמדים לימודי ליבה." },
+    { q:"מה אחוז המימון של מוסדות לפי חוק ייחודיים 2008 (חרדי על-יסודי)?", opts:["100%","75%","60%","55%"], ans:2, exp:"מוסדות ייחודיים תרבותיים (על-יסודי לבנים חרדיים, חוק 2008) = 60% מהתקציב הרשמי." },
+    { q:"מה אחוז המימון של מוכש\"ר (כולל תיכונים)?", opts:["100%","75%","60%","55%"], ans:1, exp:"מוכש\"ר (מוכר שאינו רשמי) מתוקצב ב-75% מהתקציב הרשמי. כולל את כל בתי הספר התיכוניים בישראל." },
+    { q:"מה 'בעלות' בהקשר של בתי ספר?", opts:["משרד החינוך","הגוף המחזיק פיזית בבית הספר ומנהל אותו — עירייה, קרן, ארגון","ועד ההורים","הרשות המקומית בלבד"], ans:1, exp:"בעלות = הגוף המחזיק פיזית בבית הספר: עירייה, קרן, ארגון (אורט, עמל, בני עקיבא). הבעלות מנהלת ואחראית על 25% המימון." },
+    { q:"מה 'מוסדות ייחודיים' בחינוך?", opts:["מוסדות חרדיים בלבד","בתי ספר עם פדגוגיה מיוחדת: דמוקרטיים, מונטסורי, ולדורף, אמנות — מוכש\"ר","מוסדות ממלכתיים לאוכלוסיות מיוחדות","בתי ספר בינלאומיים"], ans:1, exp:"מוסדות ייחודיים: בתי ספר עם פדגוגיה ייחודית — דמוקרטיים, מונטסורי, ולדורף, דגש על אמנות וכד'. פועלים כמוכש\"ר." },
+  ],
+  "פרק 6 — שלטון מקומי": [
+    { q:"כמה רשויות מקומיות יש בישראל?", opts:["180","215","257","312"], ans:2, exp:"257 רשויות מקומיות: 80 עיריות (75.1% מהאוכלוסייה), 122 מועצות מקומיות (15.3%), 54 מועצות אזוריות (9.6%)." },
+    { q:"מה חלוקת המימון בין משרד החינוך לרשות המקומית?", opts:["50%-50%","75% משרד — 25% רשות","60% משרד — 40% רשות","90% משרד — 10% רשות"], ans:1, exp:"75% ממימון החינוך הרשמי מגיע ממשרד החינוך, ו-25% מהרשות המקומית. רשות עשירה יכולה להוסיף מעל ל-25%." },
+    { q:"מה מאפיין את הפיקוח של הרשות המקומית על בתי הספר?", opts:["פיקוח פדגוגי מלא","פיקוח על תחזוקת מבנים ושירותים (ניקיון, אבטחה) — לא על פדגוגיה","פיקוח על שכר מורים","פיקוח על תוכניות לימוד"], ans:1, exp:"הרשות המקומית מפקחת על תחזוקת מבנים ואספקת שירותים. הפיקוח הפדגוגי נמצא בידי משרד החינוך." },
+    { q:"מה 'פקודת העיריות' 1934?", opts:["חוק חינוך ראשון","עיגון חוקי של ארבעת סוגי הרשויות המקומיות","חוק על חינוך רשמי","הקמת מועצות אזוריות בלבד"], ans:1, exp:"פקודת העיריות 1934 — עיגון חוקי של ארבעת סוגי הרשויות המקומיות. עדיין בתוקף בעיקרו." },
+    { q:"מדוע פערים בין רשויות מקומיות גדלים בחינוך?", opts:["כי משרד החינוך מפלה רשויות","כי רשות עשירה יכולה להוסיף תקציב מעל ל-25% ולשפר שירותים משמעותית","כי תל\"ן אסורה ברשויות עניות","כי בחינות מיצ\"ב נבחנות רק בערים"], ans:1, exp:"רשות עשירה מוסיפה תקציב מעבר ל-25% הנדרש — שיעורי עזר, ציוד, מורים נוספים. רשות חלשה לא יכולה. כך הפערים גדלים." },
+  ],
+  "פרק 7 — זרמים ומגזרים": [
+    { q:"מאיזה זרם ממשיך החמ\"ד (חינוך ממלכתי-דתי)?", opts:["זרם הכללי","זרם עובדים","זרם המזרחי","זרם אגודת ישראל"], ans:2, exp:"החמ\"ד הוא ממשיך זרם המזרחי — הזרם הדתי-לאומי שפעל לפני חוק 1953. מכאן האוטונומיה שניתנה לו." },
+    { q:"כמה חברים במועצת החמ\"ד ומה דרישות הכשירות?", opts:["10 חברים, כל אחד","14 חברים, חייבים להיות דתיים ובעלי השקפה ממלכתית-דתית","7 חברים, נציגי ממשלה","20 חברים, נציגי ארגוני מורים"], ans:1, exp:"מועצת החמ\"ד: 14 חברים, כולם חייבים להיות דתיים ובעלי השקפת עולם ממלכתית-דתית. מאושרים על ידי הממשלה." },
+    { q:"מה היה 'ויכוח הכפיפות' של החמ\"ד ב-2004?", opts:["ויכוח על מספר שעות לימוד דת","ויכוח האם מנהל לחינוך דתי כפוף לשר בלבד או למנכ\"ל — ב-2004 הוחזרה כפיפות למנכ\"ל","ויכוח על תקציב החמ\"ד","ויכוח על הכשרת מורים בחמ\"ד"], ans:1, exp:"ב-2004: ויכוח האם מנהל לחינוך דתי כפוף לשר (עמדת החמ\"ד) או למנכ\"ל (עמדת המשרד). הוחלט: כפיפות למנכ\"ל." },
+    { q:"מה 'ליב\"ה'?", opts:["לימודי ביולוגיה ובריאות","לימוד יהדות בחינוך הממלכתי הכללי — תוכנית להעמקת זהות יהודית בבתי ספר לא-דתיים","לימוד בסיסי הנדסה","ליגה בין-בית-ספרית הישגים"], ans:1, exp:"ליב\"ה = לימוד יהדות בחינוך הממלכתי. תוכנית לחינוך יהודי בבתי ספר ממלכתיים (לא-דתיים), לצד הלימודים הרגילים." },
+    { q:"מי הקים את מעיין החינוך התורני ומתי?", opts:["הרב שך, 1980","הרב עובדיה יוסף, 1984","הגרא\"מ שך, 1975","הרב גורן, 1990"], ans:1, exp:"הרב עובדיה יוסף הקים ב-1984 את רשת מעיין החינוך התורני — חינוך ספרדי-חרדי, קשור למפלגת ש\"ס. כ-650 מוסדות כיום." },
+    { q:"מה מח\"ח?", opts:["מחוז חינוך חרדי — הוקם כדי לעודד חרדים ללמד ליבה תמורת תקצוב מלא","מנהל חינוך חרדי עצמאי","מועצת חינוך חרדית","מרכז חינוך חרדי"], ans:0, exp:"מח\"ח = מחוז חינוך חרדי. הוקם בתקופת שר פירון. מחוז חדש במשרד שמטרתו לשלב לימודי ליבה תמורת תקצוב מלא (100%)." },
+    { q:"מה ממ\"ח?", opts:["ממלכתי חרדי — חינוך חרדי בתוך מסגרת ממלכתית ועם לימודי ליבה","ממלכתי חינוכי","מנהל מקצועי חרדי","מעמד מוסד חרדי"], ans:0, exp:"ממ\"ח = ממלכתי חרדי. מוסדות חרדיים שפועלים כחינוך ממלכתי ולומדים ליבה. ב-2021: כ-4,139 תלמידים." },
+    { q:"האם לחינוך הערבי ניתנה אוטונומיה?", opts:["כן, כמו החמ\"ד","לא — למרות דרישות חוזרות הוא כפוף לחינוך הממלכתי","כן, מ-1967","כן, לדרוזים ולנוצרים בלבד"], ans:1, exp:"בניגוד לחמ\"ד, לחינוך הערבי לא ניתנה כל אוטונומיה. הוא כפוף לחינוך הממלכתי הרגיל, למרות דרישות חוזרות." },
+    { q:"כמה זרמים כולל המגזר הערבי?", opts:["2 (מוסלמי ונוצרי)","3 (מוסלמי, נוצרי, דרוזי)","4 (מוסלמי, נוצרי, דרוזי, בדואי)","5 זרמים"], ans:2, exp:"4 זרמים: מוסלמי, נוצרי, דרוזי, בדואי. לכל קבוצה תרבות ואמונה שונה. שפת הוראה: ערבית." },
+    { q:"מה אחוז האוכלוסייה הערבית הלומדת בחינוך הערבי?", opts:["כ-10%","כ-15%","כ-20%","כ-30%"], ans:2, exp:"כ-20% מאוכלוסיית ישראל — כ-20% מהתלמידים לומדים במוסדות החינוך הערבי." },
+    { q:"מה הם 'מוסדות פטור' בחינוך החרדי?", opts:["מוסדות שאינם חייבים בבגרות","תלמודי תורה לבנים — פטורים מחוק חינוך ממלכתי ומלימודי ליבה. מימון 55%","מוסדות הפטורים ממיצ\"ב","מוסדות שמפוטרים ממורים מוסמכים"], ans:1, exp:"מוסדות פטור = תלמודי תורה לבנים חרדיים. פטורים מחוק חינוך ממלכתי. אינם מלמדים ליבה. מימון 55%." },
+  ],
+  "פרק 8 — חינוך על-יסודי": [
+    { q:"מתי הוקמה גימנסיה הרצליה ומה חשיבותה?", opts:["1920 — ביה\"ס תיכון ראשון בתל אביב","1905 — ביה\"ס התיכון העברי הראשון בארץ ישראל","1948 — ביה\"ס ממלכתי ראשון","1930 — ביה\"ס ריאלי ראשון"], ans:1, exp:"גימנסיה הרצליה 1905 — ביה\"ס התיכון העברי הראשון בארץ ישראל. הכשיר לבגרות ולאוניברסיטה. עדיין פעיל." },
+    { q:"מה המשמעות המשפטית של כל החינוך העל-יסודי בישראל?", opts:["חינוך רשמי ממלכתי","מוכש\"ר — מוכר שאינו רשמי. המדינה אינה נוטלת אחריות מלאה","חינוך ממומן 100% על ידי הרשויות","חינוך פרטי לגמרי"], ans:1, exp:"כל החינוך העל-יסודי (תיכוני) מוגדר מוכש\"ר. המדינה מכירה בו ומממנת 75%, אך אינה נוטלת אחריות מלאה." },
+    { q:"מה 'Charter Schools'?", opts:["בתי ספר מסורתיים","בתי ספר בזיכיון — חופש בחירה להורים, חופש פדגוגי, אחריותיות תוצאות. מודל אמריקאי.","בתי ספר חרדיים מוסמכים","בתי ספר ממשלתיים מיוחדים"], ans:1, exp:"Charter Schools = בתי ספר בזיכיון. מודל אמריקאי: חופש בחירה להורים, חופש פדגוגי לבית הספר, אחריותיות לתוצאות. נידון כמודל אפשרי לישראל." },
+    { q:"מה שיעור הזכאות לבגרות בישראל?", opts:["כ-45%","כ-55%","כ-64%","כ-80%"], ans:2, exp:"כ-64% מגיל הלימוד זכאים לתעודת בגרות. מטרה לאומית להגדיל. פערים גדולים בין מגזרים ורשויות." },
+  ],
+  "פרק 9 — חינוך בלתי פורמלי, אפור ומשלים": [
+    { q:"מה 'חינוך בלתי פורמלי'?", opts:["חינוך ללא פיקוח כלל","חינוך מחוץ לבית הספר: תנועות נוער, מרכזי נוער, קייטנות — פיקוח מינימלי, תפקיד חברתי-ערכי","חינוך לא מוכר על ידי המדינה","חינוך הורים בבית"], ans:1, exp:"חינוך בלתי פורמלי (חבל\"ף): תנועות נוער, מרכזי נוער, מחנות קיץ. פיקוח מינימלי. תפקיד חברתי-ערכי מרכזי." },
+    { q:"מה 'חינוך אפור'?", opts:["חינוך בשעות הבוקר המוקדמות","שירותי חינוך בתשלום פרטי מחוץ לסל הרשמי — שיעורי עזר, חוגים. מגביר פערים.","חינוך לאוכלוסיות חלשות","חינוך ללא הסמכה רשמית"], ans:1, exp:"חינוך אפור: כל שירותי החינוך שבתשלום פרטי מחוץ לסל הרשמי — שיעורי עזר, חוגי העשרה, ספרים נוספים. מגביר פערים." },
+    { q:"מה תל\"ן?", opts:["תוכנית לימוד נוספת לתלמידים מחוננים בלבד","תוכנית לימודים נוספת — סעיף 8: 75% מהורים מצביעים להוסיף תוכניות בתשלום","תכנית לאומית נגד נשירה","תמיכה לתלמידים נזקקים ממשרד הרווחה"], ans:1, exp:"תל\"ן = תוכנית לימודים נוספת. סעיף 8 לחוק: 75% מהורי בית הספר יכולים להצביע להוסיף תוכניות מעבר לסל — בתשלום." },
+    { q:"מה ההבדל בין תל\"ן לתוכנית השלמה?", opts:["אין הבדל — שניהם בתשלום","תל\"ן בתשלום להורים (סעיף 8); תוכנית השלמה (סעיף 6) חינם לתלמידים חלשים","תל\"ן לחזקים, השלמה לחרדים","תל\"ן ממומנת על ידי הרשות; השלמה על ידי המשרד"], ans:1, exp:"תל\"ן = תוכנית בתשלום (סעיף 8). תוכנית השלמה = סעיף 6 — בית ספר חייב להשלים פערים לתלמידים חלשים ללא עלות." },
+    { q:"מה 'סל תרבות'?", opts:["תוכנית תל\"ן לאמנות","תוכנית משרד החינוך להעשרה תרבותית (הצגות, קונצרטים, סיורים) — מסובסד על ידי המדינה","תוכנית הסתדרות המורים","תוכנית עצמאית של בתי ספר"], ans:1, exp:"סל תרבות: תוכנית משרד החינוך לחשיפת תלמידים לתרבות ואמנות — הצגות, קונצרטים, סיורים. ממומן על ידי המדינה." },
+  ],
+  "פרק 10 — אתגרי מערכת החינוך": [
+    { q:"מה מיצ\"ב?", opts:["מדד יוקרה בין-לאומי","מדדי יעילות וצמיחה בית-ספרית — בחינות ארציות בכיתות ד' וח' במקצועות יסוד ובאקלים חברתי","מבחן כניסה לאוניברסיטה","מיון צבאי בבתי ספר"], ans:1, exp:"מיצ\"ב = מדדי יעילות וצמיחה בית-ספרית. בחינות ארציות שנתיות בכיתות ד' וח'. מופעל על ידי ראמ\"ה." },
+    { q:"באיזה מקום ישראל במחקרי PISA?", opts:["10-15","20-25","38-40","50-55"], ans:2, exp:"ישראל מדורגת במקום 38-40 מתוך ~80 מדינות ב-PISA (מדעים, מתמטיקה, קריאה) — מתחת לממוצע OECD." },
+    { q:"מה 'תקצוב דיפרנציאלי'?", opts:["תקציב שווה לכולם","הקצאת תקציב גבוה יותר לבתי ספר ברשויות חלשות — לפי מדד חברתי-כלכלי","תקציב נוסף לחינוך הפרטי","תקציב גבוה לחינוך דתי"], ans:1, exp:"תקצוב דיפרנציאלי (2014): מוסדות ברשויות חלשות מקבלים יותר תקציב. מחושב לפי מדד חברתי-כלכלי. שר פירון." },
+    { q:"מה 'רפורמת אופק חדש'?", opts:["רפורמה בתוכניות הלימוד","רפורמת שכר ועבודה למורים יסודיים — העלאת שכר תמורת שעות נוספות","רפורמה בבגרות","רפורמה במבנה הגן"], ans:1, exp:"אופק חדש: רפורמת שכר ועבודה למורים בחינוך היסודי. העלתה שכר תמורת שעות הוראה נוספות ויישום הוראה מובנית." },
+    { q:"מה 'רפורמת עוז לתמורה'?", opts:["רפורמה בחינוך הגיל הרך","רפורמת שכר ועבודה למורים על-יסודיים — שכר ממוצע עלה לכ-12,000 ₪","רפורמה בהסמכת מורים","רפורמה בניהול בתי ספר"], ans:1, exp:"עוז לתמורה: רפורמת שכר למורים על-יסודיים (תיכון). שכר ממוצע לאחר הרפורמה: כ-12,000 ₪ — עדיין נמוך בכ-⅓ מ-OECD." },
+    { q:"כמה מורים מועסקים בישראל?", opts:["כ-80,000","כ-120,000","כ-150,000","כ-200,000"], ans:2, exp:"כ-150,000 מורים בישראל. רובן נשים, מרביתם אקדמאים. שכר ממוצע כ-12,000 ₪ לאחר הרפורמות." },
+    { q:"מה 'אקלים בית-ספרי'?", opts:["טמפרטורת הכיתות","הרווחה הרגשית-חברתית: ביטחון, שייכות, יחסים — ישראל בתחתית הדירוג הבינלאומי","ציוני התלמידים","מספר שעות הלימוד ביום"], ans:1, exp:"אקלים בית-ספרי: הרווחה הרגשית-חברתית (ביטחון, שייכות, יחסים). נמדד במיצ\"ב. ישראל בתחתית הדירוג הבינלאומי בנושא." },
+    { q:"מה שיעור הנשירה במגזר הערבי לעומת היהודי?", opts:["2% ערבי לעומת 8% יהודי","15-18% ערבי לעומת ~5% יהודי","30% ערבי לעומת 15% יהודי","זהה בשני המגזרים"], ans:1, exp:"נשירה: 15-18% במגזר הערבי לעומת ~5% ביהודי. קשורה לעוני, אלימות, חוסר מסגרות, עבודה מוקדמת." },
+    { q:"מה 'הפרטת חינוך'?", opts:["ביטול כל החינוך הציבורי","מגמת גידול בחינוך פרטי, שיעורי עזר, בתי ספר ייחודיים ותל\"ן — מגביר פערים","העברת ניהול בתי הספר לחברות פרטיות","איסור על מוכש\"ר"], ans:1, exp:"הפרטת חינוך: מגמת גידול בחינוך פרטי, שיעורי עזר, בתי ספר ייחודיים ותל\"ן. מגביר פערים חברתיים." },
+    { q:"מה 'מדד חברתי-כלכלי'?", opts:["מדד לבחינת הישגי תלמידים","מדד המשקלל הכנסה, השכלת הורים ומוצא — בסיס לתקצוב דיפרנציאלי","מדד לבחינת שכר מורים","מדד PISA לישראל"], ans:1, exp:"מדד חברתי-כלכלי: משקלל הכנסת משפחה, השכלת הורים ומוצא. משמש בסיס לחישוב תקצוב דיפרנציאלי." },
+    { q:"מה חשף אתגר הקורונה 2020 במערכת החינוך?", opts:["שהמורים אינם מוסמכים","פערים דיגיטליים בין אוכלוסיות — חלק לא היה לו גישה ללמידה מרחוק","שהתוכניות לא מתאימות","שאין מספיק כיתות"], ans:1, exp:"קורונה 2020: הוציאה מיליוני תלמידים ללמידה מרחוק. חשפה פערים דיגיטליים — משפחות ללא מחשב/אינטרנט נותרו מאחור." },
+    { q:"מה תקציב החינוך בישראל לפי נתוני הקורס?", opts:["כ-20 מיליארד ₪","כ-50 מיליארד ₪","כ-83.4 מיליארד ₪","כ-150 מיליארד ₪"], ans:2, exp:"תקציב החינוך: כ-83.4 מיליארד ₪ — ענף ההוצאה הגדול ביותר של מדינת ישראל." },
+  ],
+};
+
+const CHAPTER_KEYS = Object.keys(CHAPTERS);
+let selectedChapters = new Set();
+let activeQ = [];
+let cur = 0, correct = 0, wrong = 0;
+let answered = false;
+let missed = [];
+
+// Build chapter selector
+function buildMenu() {
+  const grid = document.getElementById('chapter-grid');
+  // "All" button
+  const allBtn = document.createElement('button');
+  allBtn.className = 'ch-btn';
+  allBtn.textContent = '✅ כל הפרקים';
+  allBtn.style.gridColumn = '1 / -1';
+  allBtn.onclick = () => {
+    const allSelected = selectedChapters.size === CHAPTER_KEYS.length;
+    if (allSelected) { selectedChapters.clear(); document.querySelectorAll('.ch-btn').forEach(b => b.classList.remove('selected')); }
+    else { CHAPTER_KEYS.forEach(k => selectedChapters.add(k)); document.querySelectorAll('.ch-btn').forEach(b => b.classList.add('selected')); }
+    updateStartBtn();
+  };
+  grid.appendChild(allBtn);
+
+  CHAPTER_KEYS.forEach(key => {
+    const btn = document.createElement('button');
+    btn.className = 'ch-btn';
+    btn.textContent = key;
+    btn.onclick = () => {
+      if (selectedChapters.has(key)) { selectedChapters.delete(key); btn.classList.remove('selected'); }
+      else { selectedChapters.add(key); btn.classList.add('selected'); }
+      updateStartBtn();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function updateStartBtn() {
+  const n = [...selectedChapters].reduce((a, k) => a + CHAPTERS[k].length, 0);
+  const btn = document.getElementById('start-btn');
+  btn.disabled = selectedChapters.size === 0;
+  btn.textContent = selectedChapters.size === 0 ? '▶ התחל שאלון' : `▶ התחל שאלון (${n} שאלות)`;
+}
+
+function startQuiz() {
+  activeQ = [];
+  selectedChapters.forEach(k => { CHAPTERS[k].forEach(q => activeQ.push({...q, chapter: k})); });
+  // Shuffle
+  for (let i = activeQ.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [activeQ[i], activeQ[j]] = [activeQ[j], activeQ[i]];
+  }
+  cur = 0; correct = 0; wrong = 0; answered = false; missed = [];
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  renderQ();
+}
+
+function renderQ() {
+  if (cur >= activeQ.length) { showResults(); return; }
+  const q = activeQ[cur];
+  const letters = ['א','ב','ג','ד'];
+  answered = false;
+  document.getElementById('next-btn').disabled = true;
+  const pct = (cur / activeQ.length) * 100;
+  document.getElementById('prog').style.width = pct + '%';
+  document.getElementById('prog-txt').textContent = `${cur + 1} / ${activeQ.length}`;
+  document.getElementById('hq').textContent = cur + 1;
+  document.getElementById('hc').textContent = correct;
+  document.getElementById('hw').textContent = wrong;
+
+  document.getElementById('q-area').innerHTML = `
+    <div class="q-card">
+      <div class="q-meta">
+        <span class="q-chapter">${q.chapter}</span>
+        <span class="q-num">שאלה ${cur + 1}</span>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((o, i) => `<button class="opt" onclick="pick(${i})" id="opt${i}"><span class="opt-letter">${letters[i]}.</span><span>${o}</span></button>`).join('')}
+      </div>
+      <div class="exp-box" id="exp"></div>
+    </div>`;
+}
+
+function pick(i) {
+  if (answered) return;
+  answered = true;
+  const q = activeQ[cur];
+  const isOk = i === q.ans;
+  if (isOk) correct++; else { wrong++; missed.push(q); }
+  document.getElementById('hc').textContent = correct;
+  document.getElementById('hw').textContent = wrong;
+  q.opts.forEach((_, idx) => {
+    const btn = document.getElementById('opt' + idx);
+    btn.disabled = true;
+    if (idx === q.ans) btn.classList.add('correct');
+    else if (idx === i && !isOk) btn.classList.add('wrong');
+  });
+  const exp = document.getElementById('exp');
+  exp.textContent = (isOk ? '✓ נכון! ' : '✗ לא נכון. ') + q.exp;
+  exp.className = 'exp-box show ' + (isOk ? 'ok' : 'bad');
+  document.getElementById('next-btn').disabled = false;
+}
+
+function skip() { cur++; renderQ(); }
+function nextQ() { cur++; renderQ(); }
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  const total = cur;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const emoji = pct >= 85 ? '🏆' : pct >= 70 ? '🎉' : pct >= 50 ? '📚' : '💪';
+  const msg = pct >= 85 ? 'מצוין! שליטה מעולה בחומר!' : pct >= 70 ? 'טוב מאוד! עוד קצת ואתם שם.' : pct >= 50 ? 'ממוצע — כדאי לחזור על הפרקים החלשים.' : 'כדאי ללמוד שוב ולנסות מחדש!';
+  document.getElementById('r-emoji').textContent = emoji;
+  document.getElementById('r-pct').textContent = pct + '%';
+  document.getElementById('r-c').textContent = correct;
+  document.getElementById('r-w').textContent = wrong;
+  document.getElementById('r-t').textContent = total;
+  document.getElementById('r-msg').textContent = `${correct} נכון מתוך ${total} שאלות. ${msg}`;
+
+  if (missed.length > 0) {
+    const sec = document.getElementById('missed-section');
+    sec.innerHTML = `<h3>📌 שאלות שפספסת — לחזרה:</h3>` +
+      missed.map(q => `<div class="missed-item"><div class="missed-q">❓ ${q.q}</div><div class="missed-a">✓ ${q.opts[q.ans]}</div></div>`).join('');
+  }
+  document.getElementById('results-screen').style.display = 'block';
+}
+
+function restart() {
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('missed-section').innerHTML = '';
+  startQuiz();
+}
+
+function goMenu() {
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('missed-section').innerHTML = '';
+  document.getElementById('menu').style.display = 'block';
+}
+
+buildMenu();
+</script>
+</body>
+</html>
